@@ -1,0 +1,29 @@
+[
+    {
+        "event_id": "SL001",
+        "platform": "Slack",
+        "developer": "Harini",
+        "activity_type": "message",
+        "channel": "project-cognistream",
+        "description": "Shared project development progress",
+        "timestamp": "2026-12-15T14:31:09.792256+00:00"
+    },
+    {
+        "event_id": "SL002",
+        "platform": "Slack",
+        "developer": "Harini",
+        "activity_type": "file_shared",
+        "channel": "project-cognistream",
+        "description": "Shared activity extraction details",
+        "timestamp": "2026-12-15T14:31:09.792256+00:00"
+    },
+    {
+        "event_id": "SL003",
+        "platform": "Slack",
+        "developer": "Harini",
+        "activity_type": "discussion",
+        "channel": "team-discussion",
+        "description": "Discussed Week 1 project tasks",
+        "timestamp": "2026-12-15T14:31:09.792256+00:00"
+    }
+]
