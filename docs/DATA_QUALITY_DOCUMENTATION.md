@@ -79,9 +79,6 @@ py -m unittest discover -s tests -v
 
 ## 8. Future Enhancements
 
-- Total records calculation.
-- Valid and invalid record counting.
-- Data quality percentage calculation.
 - ClickHouse integration.
 - Dashboard visualization.
 
