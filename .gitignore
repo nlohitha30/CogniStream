@@ -1,2 +1,5 @@
+.env
+logs/
+config/
 __pycache__/
-*.py[cod]
+*.pyc
