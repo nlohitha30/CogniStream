@@ -1,4 +1,6 @@
 
+import { useEffect, useState } from "react";
+
 import {
   Card,
   Metric,
@@ -9,6 +11,7 @@ import {
   AreaChart,
   BarChart,
 } from "@tremor/react";
+
 import {
   RiDashboardLine,
   RiFocus3Line,
@@ -18,6 +21,8 @@ import {
   RiSettings3Line,
   RiSearchLine,
 } from "@remixicon/react";
+
+import { apiRequest } from "./services/api";
 import "./App.css";
 
 const focusData = [
@@ -38,6 +43,14 @@ const activityData = [
 ];
 
 function App() {
+  const [backendStatus, setBackendStatus] = useState("Checking...");
+
+  useEffect(() => {
+    apiRequest("/health")
+      .then(() => setBackendStatus("Connected"))
+      .catch(() => setBackendStatus("Disconnected"));
+  }, []);
+
   return (
     <div className="app-layout">
       <aside className="sidebar">
@@ -73,6 +86,7 @@ function App() {
           <a className="nav-item" href="#">
             <RiSettings3Line /> Settings
           </a>
+
           <div className="profile">
             <div className="avatar">LN</div>
             <div>
@@ -89,14 +103,17 @@ function App() {
             <Text>Workspace / Overview</Text>
             <Title>Developer Overview</Title>
           </div>
+
           <div className="top-actions">
             <div className="search-box">
               <RiSearchLine />
               <span>Search analytics...</span>
             </div>
+
             <button className="notification">
               <RiNotification3Line />
             </button>
+
             <div className="avatar">LN</div>
           </div>
         </header>
@@ -106,7 +123,12 @@ function App() {
             <h2>Welcome back, Lohitha!</h2>
             <p>Here is your developer productivity overview.</p>
           </div>
-          <Badge color="green">● Systems Active</Badge>
+
+          <Badge
+            color={backendStatus === "Connected" ? "green" : "red"}
+          >
+            ● Backend: {backendStatus}
+          </Badge>
         </section>
 
         <section className="metrics-grid">
@@ -142,8 +164,10 @@ function App() {
                 <Title>Focus Time Trends</Title>
                 <Text>Daily focus hours vs interruptions</Text>
               </div>
+
               <Badge color="blue">This Week</Badge>
             </div>
+
             <AreaChart
               className="chart"
               data={focusData}
@@ -160,6 +184,7 @@ function App() {
           <Card>
             <Title>Activity Breakdown</Title>
             <Text>Hours spent by activity</Text>
+
             <BarChart
               className="chart"
               data={activityData}
@@ -176,16 +201,24 @@ function App() {
           <Card>
             <Title>Weekly Productivity</Title>
             <Text>Overall focus goal completion</Text>
+
             <div className="productivity-value">
               <strong>78%</strong>
               <Badge color="green">On Track</Badge>
             </div>
-            <ProgressBar value={78} color="blue" className="progress" />
+
+            <ProgressBar
+              value={78}
+              color="blue"
+              className="progress"
+            />
+
             <Text>78% of your weekly focus goal achieved.</Text>
           </Card>
 
           <Card>
             <Title>Recent Activity</Title>
+
             <div className="activity-row">
               <span className="activity-dot blue-dot"></span>
               <div>
@@ -194,6 +227,7 @@ function App() {
               </div>
               <small>10:30 AM</small>
             </div>
+
             <div className="activity-row">
               <span className="activity-dot purple-dot"></span>
               <div>
@@ -202,6 +236,7 @@ function App() {
               </div>
               <small>11:45 AM</small>
             </div>
+
             <div className="activity-row">
               <span className="activity-dot orange-dot"></span>
               <div>
