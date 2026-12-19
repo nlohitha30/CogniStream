@@ -44,11 +44,23 @@ const activityData = [
 
 function App() {
   const [backendStatus, setBackendStatus] = useState("Checking...");
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [apiError, setApiError] = useState("");
 
   useEffect(() => {
     apiRequest("/health")
       .then(() => setBackendStatus("Connected"))
       .catch(() => setBackendStatus("Disconnected"));
+
+    apiRequest("/dashboard/summary")
+      .then((data) => {
+        setDashboardSummary(data);
+        setApiError("");
+      })
+      .catch((error) => {
+        console.error("Dashboard API Error:", error);
+        setApiError("Unable to load dashboard data.");
+      });
   }, []);
 
   return (
@@ -127,33 +139,51 @@ function App() {
           <Badge
             color={backendStatus === "Connected" ? "green" : "red"}
           >
-            ● Backend: {backendStatus}
+            Backend: {backendStatus}
           </Badge>
         </section>
+
+        {apiError && (
+          <p role="alert" style={{ color: "red" }}>
+            {apiError}
+          </p>
+        )}
 
         <section className="metrics-grid">
           <Card className="metric-card">
             <Text>Total Focus Time</Text>
-            <Metric>32.5 hrs</Metric>
-            <Badge color="green">+12.5% this week</Badge>
+            <Metric>
+              {dashboardSummary
+                ? `${dashboardSummary.total_focus_hours} hrs`
+                : "Loading..."}
+            </Metric>
           </Card>
 
           <Card className="metric-card">
-            <Text>Deep Work Sessions</Text>
-            <Metric>18</Metric>
-            <Badge color="blue">+4 this week</Badge>
+            <Text>Deep Work Hours</Text>
+            <Metric>
+              {dashboardSummary
+                ? dashboardSummary.deep_work_hours
+                : "Loading..."}
+            </Metric>
           </Card>
 
           <Card className="metric-card">
             <Text>Interruptions</Text>
-            <Metric>16</Metric>
-            <Badge color="red">-8.2% this week</Badge>
+            <Metric>
+              {dashboardSummary
+                ? dashboardSummary.interruptions
+                : "Loading..."}
+            </Metric>
           </Card>
 
           <Card className="metric-card">
             <Text>Context Switches</Text>
-            <Metric>42</Metric>
-            <Badge color="orange">Needs attention</Badge>
+            <Metric>
+              {dashboardSummary
+                ? dashboardSummary.context_switches
+                : "Loading..."}
+            </Metric>
           </Card>
         </section>
 

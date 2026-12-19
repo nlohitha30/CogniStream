@@ -30,3 +30,11 @@ def health_check():
     return {
         "status": "healthy"
     }
+@app.get("/dashboard/summary")
+def dashboard_summary():
+    return {
+        "total_focus_hours": 32.5,
+        "deep_work_hours": 18,
+        "interruptions": 16,
+        "context_switches": 42
+    }
