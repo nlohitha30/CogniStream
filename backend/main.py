@@ -38,3 +38,26 @@ def dashboard_summary():
         "interruptions": 16,
         "context_switches": 42
     }
+
+@app.get("/dashboard/recent-activity")
+def recent_activity():
+    return [
+        {
+            "title": "GitHub Activity",
+            "description": "Code contribution recorded",
+            "time": "10:30 AM",
+            "type": "github"
+        },
+        {
+            "title": "IDE Session",
+            "description": "Deep work session completed",
+            "time": "11:45 AM",
+            "type": "ide"
+        },
+        {
+            "title": "Slack Notification",
+            "description": "New interruption detected",
+            "time": "12:15 PM",
+            "type": "slack"
+        }
+    ]
