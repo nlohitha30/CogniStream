@@ -1,285 +1,399 @@
 
 import { useEffect, useState } from "react";
-
 import {
   Card,
-  Metric,
-  Text,
   Title,
+  Text,
+  Metric,
+  Flex,
   Badge,
-  ProgressBar,
-  AreaChart,
   BarChart,
+  DonutChart,
 } from "@tremor/react";
 
 import {
   RiDashboardLine,
   RiFocus3Line,
   RiTimeLine,
-  RiGitBranchLine,
-  RiNotification3Line,
-  RiSettings3Line,
+  RiAlertLine,
+  RiArrowLeftRightLine,
   RiSearchLine,
+  RiNotification3Line,
+  RiCodeSSlashLine,
+  RiGitBranchLine,
+  RiSettings3Line,
+  RiArrowUpLine,
+  RiPulseLine,
 } from "@remixicon/react";
 
 import { apiRequest } from "./services/api";
 import "./App.css";
 
 const focusData = [
-  { day: "Mon", Focus: 4.5, Interruptions: 2 },
-  { day: "Tue", Focus: 5.2, Interruptions: 3 },
-  { day: "Wed", Focus: 3.8, Interruptions: 4 },
-  { day: "Thu", Focus: 6.1, Interruptions: 2 },
-  { day: "Fri", Focus: 5.5, Interruptions: 3 },
-  { day: "Sat", Focus: 4.2, Interruptions: 1 },
-  { day: "Sun", Focus: 6.4, Interruptions: 1 },
+  { day: "Mon", "Focus Hours": 5 },
+  { day: "Tue", "Focus Hours": 6 },
+  { day: "Wed", "Focus Hours": 4 },
+  { day: "Thu", "Focus Hours": 7 },
+  { day: "Fri", "Focus Hours": 5 },
+  { day: "Sat", "Focus Hours": 3 },
+  { day: "Sun", "Focus Hours": 2 },
 ];
 
 const activityData = [
-  { category: "Coding", Hours: 18 },
-  { category: "Meetings", Hours: 6 },
-  { category: "Reviews", Hours: 8 },
-  { category: "Debugging", Hours: 5 },
+  { name: "Coding", value: 18 },
+  { name: "Meetings", value: 6 },
+  { name: "Reviews", value: 8 },
+  { name: "Debugging", value: 5 },
 ];
 
 function App() {
-  const [backendStatus, setBackendStatus] = useState("Checking...");
-  const [dashboardSummary, setDashboardSummary] = useState(null);
-  const [apiError, setApiError] = useState("");
+  const [apiStatus, setApiStatus] = useState("Checking...");
+  const [summary, setSummary] = useState(null);
+  const [recentActivities, setRecentActivities] = useState([]);
+  const [activityLoading, setActivityLoading] = useState(true);
+  const [summaryLoading, setSummaryLoading] = useState(true);
 
   useEffect(() => {
     apiRequest("/health")
-      .then(() => setBackendStatus("Connected"))
-      .catch(() => setBackendStatus("Disconnected"));
+      .then(() => setApiStatus("Connected"))
+      .catch((error) => {
+        console.error("Backend connection error:", error);
+        setApiStatus("Disconnected");
+      });
 
     apiRequest("/dashboard/summary")
-      .then((data) => {
-        setDashboardSummary(data);
-        setApiError("");
-      })
-      .catch((error) => {
-        console.error("Dashboard API Error:", error);
-        setApiError("Unable to load dashboard data.");
-      });
+      .then((data) => setSummary(data))
+      .catch((error) => console.error("Summary API error:", error))
+      .finally(() => setSummaryLoading(false));
+
+    apiRequest("/dashboard/recent-activity")
+      .then((data) => setRecentActivities(data))
+      .catch((error) => console.error("Recent activity API error:", error))
+      .finally(() => setActivityLoading(false));
   }, []);
+
+  const metrics = [
+    {
+      title: "Total Focus Hours",
+      value: summary?.total_focus_hours,
+      suffix: "hrs",
+      description: "Overall focused working time",
+      icon: RiFocus3Line,
+      color: "blue",
+    },
+    {
+      title: "Deep Work Sessions",
+      value: summary?.deep_work_hours,
+      suffix: "hrs",
+      description: "Recorded deep work hours",
+      icon: RiTimeLine,
+      color: "purple",
+    },
+    {
+      title: "Interruptions",
+      value: summary?.interruptions,
+      suffix: "",
+      description: "Detected interruptions",
+      icon: RiAlertLine,
+      color: "orange",
+    },
+    {
+      title: "Context Switches",
+      value: summary?.context_switches,
+      suffix: "",
+      description: "Switches between activities",
+      icon: RiArrowLeftRightLine,
+      color: "pink",
+    },
+  ];
 
   return (
     <div className="app-layout">
+      {/* Sidebar */}
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">C</div>
+          <div className="brand-icon">
+            <RiPulseLine />
+          </div>
           <div>
             <h2>CogniStream</h2>
-            <span>Developer Analytics</span>
+            <span>Developer Intelligence</span>
           </div>
         </div>
 
-        <p className="menu-label">WORKSPACE</p>
+        <div className="menu-label">WORKSPACE</div>
 
         <nav>
-          <a className="nav-item active" href="#">
-            <RiDashboardLine /> Overview
+          <a href="#overview" className="nav-item active">
+            <RiDashboardLine />
+            <span>Overview</span>
           </a>
-          <a className="nav-item" href="#">
-            <RiFocus3Line /> Focus Analytics
+
+          <a href="#focus" className="nav-item">
+            <RiFocus3Line />
+            <span>Focus Analytics</span>
           </a>
-          <a className="nav-item" href="#">
-            <RiTimeLine /> Activity Timeline
+
+          <a href="#activity" className="nav-item">
+            <RiTimeLine />
+            <span>Activity Timeline</span>
           </a>
-          <a className="nav-item" href="#">
-            <RiGitBranchLine /> Context Switching
+
+          <a href="#interruptions" className="nav-item">
+            <RiAlertLine />
+            <span>Interruptions</span>
           </a>
-          <a className="nav-item" href="#">
-            <RiNotification3Line /> Interruptions
+
+          <a href="#switching" className="nav-item">
+            <RiArrowLeftRightLine />
+            <span>Context Switching</span>
+          </a>
+        </nav>
+
+        <div className="menu-label tools-label">TOOLS</div>
+
+        <nav>
+          <a href="#github" className="nav-item">
+            <RiGitBranchLine />
+            <span>Integrations</span>
+          </a>
+
+          <a href="#settings" className="nav-item">
+            <RiSettings3Line />
+            <span>Settings</span>
           </a>
         </nav>
 
         <div className="sidebar-bottom">
-          <a className="nav-item" href="#">
-            <RiSettings3Line /> Settings
-          </a>
+          <div className="backend-card">
+            <div className="backend-heading">
+              <span className="backend-indicator"></span>
+              System Status
+            </div>
+            <strong>{apiStatus}</strong>
+            <small>FastAPI connection</small>
+          </div>
 
           <div className="profile">
-            <div className="avatar">LN</div>
-            <div>
+            <div className="avatar">L</div>
+            <div className="profile-info">
               <strong>Lohitha</strong>
               <span>Team Lead</span>
             </div>
+            <RiSettings3Line className="profile-settings" />
           </div>
         </div>
       </aside>
 
-      <main className="main-content">
+      {/* Main Content */}
+      <main className="main-content" id="overview">
+        {/* Header */}
         <header className="topbar">
           <div>
-            <Text>Workspace / Overview</Text>
-            <Title>Developer Overview</Title>
+            <div className="breadcrumb">WORKSPACE / OVERVIEW</div>
+            <h1>Developer Overview</h1>
+            <p>Monitor focus, productivity and cognitive workload.</p>
           </div>
 
           <div className="top-actions">
             <div className="search-box">
               <RiSearchLine />
               <span>Search analytics...</span>
+              <kbd>⌘ K</kbd>
             </div>
 
-            <button className="notification">
+            <button className="notification-button" aria-label="Notifications">
               <RiNotification3Line />
+              <span className="notification-dot"></span>
             </button>
 
-            <div className="avatar">LN</div>
+            <div className="header-avatar">L</div>
           </div>
         </header>
 
-        <section className="welcome">
+        {/* Welcome */}
+        <section className="welcome-section">
           <div>
-            <h2>Welcome back, Lohitha!</h2>
-            <p>Here is your developer productivity overview.</p>
+            <h2>Welcome back, Lohitha <span>✦</span></h2>
+            <p>Here's what's happening with your developer activity today.</p>
           </div>
 
-          <Badge
-            color={backendStatus === "Connected" ? "green" : "red"}
-          >
-            Backend: {backendStatus}
-          </Badge>
+          <div className="date-label">
+            <RiTimeLine />
+            <span>Weekly Overview</span>
+          </div>
         </section>
 
-        {apiError && (
-          <p role="alert" style={{ color: "red" }}>
-            {apiError}
-          </p>
-        )}
-
+        {/* KPI Cards */}
         <section className="metrics-grid">
-          <Card className="metric-card">
-            <Text>Total Focus Time</Text>
-            <Metric>
-              {dashboardSummary
-                ? `${dashboardSummary.total_focus_hours} hrs`
-                : "Loading..."}
-            </Metric>
-          </Card>
+          {metrics.map((metric) => {
+            const Icon = metric.icon;
 
-          <Card className="metric-card">
-            <Text>Deep Work Hours</Text>
-            <Metric>
-              {dashboardSummary
-                ? dashboardSummary.deep_work_hours
-                : "Loading..."}
-            </Metric>
-          </Card>
+            return (
+              <Card className={`metric-card ${metric.color}`} key={metric.title}>
+                <div className="metric-top">
+                  <div className={`metric-icon ${metric.color}`}>
+                    <Icon />
+                  </div>
+                  <span className="metric-period">THIS WEEK</span>
+                </div>
 
-          <Card className="metric-card">
-            <Text>Interruptions</Text>
-            <Metric>
-              {dashboardSummary
-                ? dashboardSummary.interruptions
-                : "Loading..."}
-            </Metric>
-          </Card>
+                <Text>{metric.title}</Text>
 
-          <Card className="metric-card">
-            <Text>Context Switches</Text>
-            <Metric>
-              {dashboardSummary
-                ? dashboardSummary.context_switches
-                : "Loading..."}
-            </Metric>
-          </Card>
+                <div className="metric-value">
+                  <Metric>
+                    {summaryLoading
+                      ? "..."
+                      : metric.value !== undefined
+                        ? metric.value
+                        : "—"}
+                  </Metric>
+                  {metric.suffix && <span>{metric.suffix}</span>}
+                </div>
+
+                <div className="metric-description">
+                  <span>{metric.description}</span>
+                </div>
+              </Card>
+            );
+          })}
         </section>
 
+        {/* Analytics Charts */}
         <section className="charts-grid">
-          <Card>
-            <div className="card-heading">
+          <Card className="dashboard-card focus-card" id="focus">
+            <div className="section-heading">
               <div>
-                <Title>Focus Time Trends</Title>
-                <Text>Daily focus hours vs interruptions</Text>
+                <div className="section-eyebrow">PRODUCTIVITY INSIGHTS</div>
+                <Title>Focus Time Analytics</Title>
+                <Text>Your daily focus hours throughout the week</Text>
               </div>
-
-              <Badge color="blue">This Week</Badge>
+              <Badge color="blue">Weekly</Badge>
             </div>
 
-            <AreaChart
-              className="chart"
-              data={focusData}
-              index="day"
-              categories={["Focus", "Interruptions"]}
-              colors={["blue", "violet"]}
-              showLegend
-              showGridLines
-              showYAxis
-              curveType="monotone"
-            />
+            <div className="chart">
+              <BarChart
+                data={focusData}
+                index="day"
+                categories={["Focus Hours"]}
+                colors={["indigo"]}
+                yAxisWidth={40}
+                showLegend={false}
+                showAnimation
+              />
+            </div>
           </Card>
 
-          <Card>
-            <Title>Activity Breakdown</Title>
-            <Text>Hours spent by activity</Text>
+          <Card className="dashboard-card distribution-card">
+            <div className="section-heading">
+              <div>
+                <div className="section-eyebrow">WORK PATTERNS</div>
+                <Title>Activity Distribution</Title>
+                <Text>Time spent across activities</Text>
+              </div>
+            </div>
 
-            <BarChart
-              className="chart"
-              data={activityData}
-              index="category"
-              categories={["Hours"]}
-              colors={["violet"]}
-              showLegend={false}
-              showGridLines
-            />
+            <div className="donut-area">
+              <DonutChart
+                data={activityData}
+                category="value"
+                index="name"
+                colors={["indigo", "violet", "cyan", "fuchsia"]}
+                showAnimation
+                showLabel
+              />
+            </div>
+
+            <div className="activity-legend">
+              {activityData.map((item, index) => (
+                <div className="legend-item" key={item.name}>
+                  <span className={`legend-dot legend-${index}`}></span>
+                  <span>{item.name}</span>
+                  <strong>{item.value}h</strong>
+                </div>
+              ))}
+            </div>
           </Card>
         </section>
 
+        {/* Bottom Sections */}
         <section className="bottom-grid">
-          <Card>
-            <Title>Weekly Productivity</Title>
-            <Text>Overall focus goal completion</Text>
+          <Card className="dashboard-card productivity-card">
+            <div className="section-eyebrow">TEAM PERFORMANCE</div>
+            <Title>Productivity Score</Title>
+            <Text>Your overall weekly productivity indicator</Text>
 
-            <div className="productivity-value">
-              <strong>78%</strong>
-              <Badge color="green">On Track</Badge>
+            <div className="productivity-score">
+              <div className="score-ring">
+                <div className="score-inner">
+                  <strong>78%</strong>
+                  <span>On Track</span>
+                </div>
+              </div>
             </div>
 
-            <ProgressBar
-              value={78}
-              color="blue"
-              className="progress"
-            />
-
-            <Text>78% of your weekly focus goal achieved.</Text>
+            <div className="score-footer">
+              <span><RiArrowUpLine /> Consistent performance</span>
+              <Badge color="emerald">Good</Badge>
+            </div>
           </Card>
 
-          <Card>
-            <Title>Recent Activity</Title>
-
-            <div className="activity-row">
-              <span className="activity-dot blue-dot"></span>
+          <Card className="dashboard-card recent-card" id="activity">
+            <div className="section-heading">
               <div>
-                <strong>GitHub Activity</strong>
-                <Text>Code contribution recorded</Text>
+                <div className="section-eyebrow">LIVE WORKSPACE</div>
+                <Title>Recent Activity</Title>
+                <Text>Latest developer events from your backend</Text>
               </div>
-              <small>10:30 AM</small>
+              <span className="live-label">
+                <span></span> LIVE
+              </span>
             </div>
 
-            <div className="activity-row">
-              <span className="activity-dot purple-dot"></span>
-              <div>
-                <strong>IDE Session</strong>
-                <Text>Deep work session completed</Text>
-              </div>
-              <small>11:45 AM</small>
-            </div>
+            {activityLoading ? (
+              <div className="empty-state">Loading recent activities...</div>
+            ) : recentActivities.length > 0 ? (
+              <div className="recent-activity-list">
+                {recentActivities.map((activity, index) => (
+                  <div className="activity-row" key={`${activity.title}-${index}`}>
+                    <div className={`activity-icon ${
+                      activity.type === "github"
+                        ? "github"
+                        : activity.type === "ide"
+                          ? "ide"
+                          : activity.type === "slack"
+                            ? "slack"
+                            : "other"
+                    }`}>
+                      {activity.type === "github" ? (
+                        <RiGitBranchLine />
+                      ) : activity.type === "ide" ? (
+                        <RiCodeSSlashLine />
+                      ) : (
+                        <RiNotification3Line />
+                      )}
+                    </div>
 
-            <div className="activity-row">
-              <span className="activity-dot orange-dot"></span>
-              <div>
-                <strong>Slack Notification</strong>
-                <Text>New interruption detected</Text>
+                    <div className="activity-details">
+                      <strong>{activity.title}</strong>
+                      <span>{activity.description}</span>
+                    </div>
+
+                    <time>{activity.time}</time>
+                  </div>
+                ))}
               </div>
-              <small>12:15 PM</small>
-            </div>
+            ) : (
+              <div className="empty-state">
+                No recent activities available.
+              </div>
+            )}
           </Card>
         </section>
 
-        <footer>
-          CogniStream © 2026 · Developer Flow-State Analytics
+        <footer className="dashboard-footer">
+          <span>© 2026 CogniStream. Developer Intelligence Platform.</span>
+          <span>Built for better focus. Powered by data.</span>
         </footer>
       </main>
     </div>
