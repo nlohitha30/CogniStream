@@ -1,0 +1,6 @@
+polars
+clickhouse-connect
+apache-airflow
+fastapi
+uvicorn
+requests
