@@ -1,4 +1,4 @@
-# Combined Developer Performance Analytics
+﻿# Combined Developer Performance Analytics
 
 ## 1. Overview
 
@@ -36,24 +36,40 @@ The module supports both input formats:
 
 The data is standardized internally before analytics are generated.
 
-## 6. Data Validation
+## 6. Duration Units
+
+All duration values returned in the combined performance analytics report use seconds.
+
+This includes:
+
+- Total coding time.
+- Average activity duration.
+- Total activity duration.
+- Developer comparison coding time.
+- Unusual activity duration.
+
+The unusual activity threshold is also specified in seconds. Productivity classification uses hour-based thresholds internally.
+
+## 7. Data Validation
 
 The module:
 - Checks required columns.
 - Removes missing developer IDs and activity types.
-- Removes invalid and negative durations.
+- Removes invalid, negative, NaN, and infinite durations.
 - Converts duration values into numeric format.
-- Rejects negative unusual-activity thresholds.
+- Rejects negative, NaN, and infinite unusual-activity thresholds.
 
-## 7. Testing
+## 8. Testing
 
 Dedicated tests are available in:
 
 `tests/test_performance_analytics.py`
 
-All 8 dedicated tests passed, and the complete project test suite passed with 50 tests.
+All 13 dedicated performance analytics tests passed successfully.
 
-## 8. Future Enhancements
+The complete project test suite will be run after the review updates.
+
+## 9. Future Enhancements
 
 - Integration with ClickHouse.
 - Developer performance dashboard visualization.
