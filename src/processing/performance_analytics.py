@@ -1,4 +1,5 @@
 
+import math
 import polars as pl
 
 from src.processing.productivity_insights import (
@@ -17,13 +18,7 @@ from src.processing.productivity_metrics import (
 
 
 def _prepare_performance_data(df: pl.DataFrame) -> pl.DataFrame:
-    """
-    Standardize activity data for combined performance analytics.
-
-    Supports:
-    - activity_type or event_type
-    - duration or duration_seconds
-    """
+    """Standardize activity data and remove invalid durations."""
 
     activity_column = (
         "activity_type" if "activity_type" in df.columns
@@ -37,12 +32,10 @@ def _prepare_performance_data(df: pl.DataFrame) -> pl.DataFrame:
         else None
     )
 
-    required_columns = ["developer_id"]
+    missing_columns = []
 
-    missing_columns = [
-        column for column in required_columns
-        if column not in df.columns
-    ]
+    if "developer_id" not in df.columns:
+        missing_columns.append("developer_id")
 
     if activity_column is None:
         missing_columns.append("activity_type or event_type")
@@ -77,7 +70,7 @@ def _prepare_performance_data(df: pl.DataFrame) -> pl.DataFrame:
             & (pl.col("developer_id") != "")
             & pl.col("activity_type").is_not_null()
             & (pl.col("activity_type") != "")
-            & pl.col("duration_seconds").is_not_null()
+            & pl.col("duration_seconds").is_finite()
             & (pl.col("duration_seconds") >= 0)
         )
     )
@@ -90,9 +83,11 @@ def generate_performance_analytics(
     """
     Generate combined developer performance analytics.
 
-    Includes productivity insights, developer comparison,
-    unusual activity detection, and productivity metrics.
+    All duration values in the returned report use seconds.
     """
+
+    if not math.isfinite(unusual_activity_threshold):
+        raise ValueError("Threshold must be a finite number.")
 
     if unusual_activity_threshold < 0:
         raise ValueError(
@@ -104,6 +99,35 @@ def generate_performance_analytics(
     metrics_df = clean_df.rename({
         "duration_seconds": "duration"
     })
+
+    # Convert productivity insight durations from hours to seconds.
+    insights = generate_productivity_insights(clean_df)
+
+    if not insights.is_empty():
+        insights = (
+            insights
+            .with_columns([
+                (pl.col("total_coding_time") * 3600)
+                .alias("total_coding_time"),
+
+                (pl.col("total_activity_hours") * 3600)
+                .alias("total_activity_seconds"),
+            ])
+            .drop("total_activity_hours")
+        )
+    else:
+        insights = insights.rename({
+            "total_activity_hours": "total_activity_seconds"
+        })
+
+    # Convert developer comparison from hours to seconds.
+    comparison = compare_developer_productivity(clean_df)
+
+    comparison = comparison.rename({
+        "coding_time_hours": "coding_time_seconds"
+    }).with_columns(
+        pl.col("coding_time_seconds") * 3600
+    )
 
     return {
         "total_records": clean_df.height,
@@ -128,13 +152,9 @@ def generate_performance_analytics(
             metrics_df
         ),
 
-        "productivity_insights": generate_productivity_insights(
-            clean_df
-        ),
+        "productivity_insights": insights,
 
-        "developer_comparison": compare_developer_productivity(
-            clean_df
-        ),
+        "developer_comparison": comparison,
 
         "unusual_activity": detect_unusual_activity(
             clean_df,
