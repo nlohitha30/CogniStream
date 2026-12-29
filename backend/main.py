@@ -2,6 +2,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from src.processing.data_loader import load_activity_data
+from src.processing.cognitive_load import generate_cognitive_load_report
+
 app = FastAPI(
     title="CogniStream API",
     description="Developer Flow-State & Cognitive Load Analytics",
@@ -30,6 +33,8 @@ def health_check():
     return {
         "status": "healthy"
     }
+
+
 @app.get("/dashboard/summary")
 def dashboard_summary():
     return {
@@ -38,6 +43,7 @@ def dashboard_summary():
         "interruptions": 16,
         "context_switches": 42
     }
+
 
 @app.get("/dashboard/recent-activity")
 def recent_activity():
@@ -61,3 +67,19 @@ def recent_activity():
             "type": "slack"
         }
     ]
+
+
+@app.get("/dashboard/cognitive-load")
+def cognitive_load():
+    df = load_activity_data()
+
+    if df.is_empty():
+        return {
+            "message": "No activity data available",
+            "total_records": 0,
+            "developer_report": []
+        }
+
+    report = generate_cognitive_load_report(df)
+
+    return report
