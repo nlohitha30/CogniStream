@@ -1,6 +1,7 @@
 
 import polars as pl
 
+
 def generate_cognitive_load_report(
     df: pl.DataFrame,
     high_load_threshold: float = 70.0
@@ -19,7 +20,8 @@ def generate_cognitive_load_report(
     ]
 
     missing_columns = [
-        col for col in required_columns if col not in df.columns
+        col for col in required_columns
+        if col not in df.columns
     ]
 
     if missing_columns:
@@ -32,13 +34,30 @@ def generate_cognitive_load_report(
             "High load threshold must be between 0 and 100"
         )
 
+    # Convert all timestamps into a consistent format.
+    # Remove timezone suffix before parsing so both
+    # timezone-aware and timezone-naive strings work.
+    timestamp_string = (
+        pl.col("event_timestamp")
+        .cast(pl.String)
+        .str.replace(r"Z$", "")
+        .str.replace(r"[+-]\d{2}:\d{2}$", "")
+    )
+
     valid_df = (
         df.with_columns([
-            pl.col("developer_id").cast(pl.String).str.strip_chars(),
-            pl.col("event_type").cast(pl.String)
-            .str.strip_chars().str.to_lowercase(),
-            pl.col("event_timestamp").cast(pl.String)
+            pl.col("developer_id")
+            .cast(pl.String)
+            .str.strip_chars(),
+
+            pl.col("event_type")
+            .cast(pl.String)
+            .str.strip_chars()
+            .str.to_lowercase(),
+
+            timestamp_string
             .str.to_datetime(strict=False)
+            .alias("event_timestamp")
         ])
         .filter(
             pl.col("developer_id").is_not_null()
