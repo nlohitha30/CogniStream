@@ -23,9 +23,21 @@ class TestAnalyticsIntegration(unittest.TestCase):
     def test_all_reports_are_generated(self):
         result = generate_analytics_summary(self.df)
 
-        self.assertIn("quality_report", result)
-        self.assertIn("duration_report", result)
-        self.assertIn("cognitive_load_report", result)
+        expected_reports = [
+            "cleaned_data",
+            "quality_report",
+            "duration_report",
+            "cognitive_load_report",
+            "activity_trend_report",
+            "productivity_insights",
+            "performance_ranking",
+            "top_performers",
+            "activity_efficiency_report",
+            "performance_analytics"
+        ]
+
+        for report in expected_reports:
+            self.assertIn(report, result)
 
     def test_cognitive_load_report_contains_developers(self):
         result = generate_analytics_summary(self.df)
@@ -38,6 +50,33 @@ class TestAnalyticsIntegration(unittest.TestCase):
         result = generate_analytics_summary(self.df)
 
         self.assertEqual(result["total_cleaned_records"], 4)
+
+    def test_cleaned_data_is_polars_dataframe(self):
+        result = generate_analytics_summary(self.df)
+
+        self.assertIsInstance(result["cleaned_data"], pl.DataFrame)
+
+    def test_cleaned_data_record_count(self):
+        result = generate_analytics_summary(self.df)
+
+        self.assertEqual(result["cleaned_data"].height, 4)
+
+    def test_custom_top_n_parameter(self):
+        result = generate_analytics_summary(self.df, top_n=1)
+
+        self.assertIn("top_performers", result)
+
+    def test_custom_threshold_parameters(self):
+        result = generate_analytics_summary(
+            self.df,
+            long_activity_threshold=1800,
+            high_load_threshold=60.0,
+            unusual_activity_threshold=7200
+        )
+
+        self.assertIn("duration_report", result)
+        self.assertIn("cognitive_load_report", result)
+        self.assertIn("performance_analytics", result)
 
 
 if __name__ == "__main__":
