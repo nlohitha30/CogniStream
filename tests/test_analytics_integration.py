@@ -79,5 +79,29 @@ class TestAnalyticsIntegration(unittest.TestCase):
         self.assertIn("performance_analytics", result)
 
 
+    def test_workload_distribution_report(self):
+        result = generate_analytics_summary(self.df)
+
+        self.assertIn("workload_distribution_report", result)
+
+        report = result["workload_distribution_report"]
+
+        self.assertIn("total_developers", report)
+        self.assertIn("total_activities", report)
+        self.assertIn("total_working_duration", report)
+        self.assertIn("developer_workloads", report)
+
+    def test_workload_distribution_contains_developers(self):
+        result = generate_analytics_summary(self.df)
+
+        report = result["workload_distribution_report"]
+
+        self.assertGreaterEqual(report["total_developers"], 1)
+        self.assertEqual(
+            report["total_activities"],
+            report["valid_records"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
