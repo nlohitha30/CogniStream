@@ -25,6 +25,10 @@ from src.processing.burnout_risk import (
     generate_burnout_risk_report,
 )
 
+from src.processing.workload_distribution import (
+    generate_workload_distribution_report,
+)
+
 
 def generate_analytics_summary(
     df: pl.DataFrame,
@@ -96,7 +100,12 @@ def generate_analytics_summary(
         cleaned_df,
     )
 
-    # Step 12: Return all analytics reports
+    # Step 12: Generate workload distribution report
+    workload_distribution_report = generate_workload_distribution_report(
+        cleaned_df,
+    )
+
+    # Step 13: Return all analytics reports
     return {
         "cleaned_data": cleaned_df,
         "quality_report": quality_report,
@@ -109,5 +118,6 @@ def generate_analytics_summary(
         "activity_efficiency_report": activity_efficiency_report,
         "performance_analytics": performance_analytics,
         "burnout_risk_report": burnout_risk_report,
+        "workload_distribution_report": workload_distribution_report,
         "total_cleaned_records": cleaned_df.height,
     }
