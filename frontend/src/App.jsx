@@ -25,6 +25,7 @@ import {
   RiArrowUpLine,
   RiPulseLine,
   RiSlackLine,
+  RiBrainLine,
 } from "@remixicon/react";
 
 import { apiRequest } from "./services/api";
@@ -48,24 +49,9 @@ const activityData = [
 ];
 
 const teamMembers = [
-  {
-    id: "01",
-    name: "Lohitha",
-    role: "Team Lead",
-    initial: "L",
-  },
-  {
-    id: "02",
-    name: "Harini",
-    role: "Data Collection",
-    initial: "H",
-  },
-  {
-    id: "03",
-    name: "Sapana",
-    role: "Analytics",
-    initial: "S",
-  },
+  { id: "01", name: "Lohitha", role: "Team Lead", initial: "L" },
+  { id: "02", name: "Harini", role: "Data Collection", initial: "H" },
+  { id: "03", name: "Sapana", role: "Analytics", initial: "S" },
 ];
 
 const navigation = [
@@ -80,6 +66,11 @@ const navigation = [
         id: "switching",
         label: "Context Switching",
         icon: RiArrowLeftRightLine,
+      },
+      {
+        id: "cognitive",
+        label: "Cognitive Load",
+        icon: RiBrainLine,
       },
     ],
   },
@@ -112,6 +103,10 @@ const pageInfo = {
   switching: {
     title: "Context Switching",
     description: "Understand how frequently you switch between activities.",
+  },
+  cognitive: {
+    title: "Cognitive Load Analytics",
+    description: "Review estimated developer workload and activity switching patterns.",
   },
   integrations: {
     title: "Integrations",
@@ -177,7 +172,14 @@ function App() {
   const [recentActivities, setRecentActivities] = useState([]);
   const [activityLoading, setActivityLoading] = useState(true);
   const [summaryLoading, setSummaryLoading] = useState(true);
+  const [cognitiveLoad, setCognitiveLoad] = useState(null);
+  const [cognitiveLoading, setCognitiveLoading] = useState(true);
+  const [cognitiveError, setCognitiveError] = useState("");
   const [activePage, setActivePage] = useState("overview");
+
+  // Header functionality states
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activePanel, setActivePanel] = useState("");
 
   useEffect(() => {
     apiRequest("/health")
@@ -196,6 +198,34 @@ function App() {
       .then((data) => setRecentActivities(data))
       .catch((error) => console.error("Recent activity API error:", error))
       .finally(() => setActivityLoading(false));
+
+    apiRequest("/dashboard/cognitive-load")
+      .then((data) => setCognitiveLoad(data))
+      .catch((error) => {
+        console.error("Cognitive Load API error:", error);
+        setCognitiveError("Unable to load cognitive load analytics.");
+      })
+      .finally(() => setCognitiveLoading(false));
+  }, []);
+
+  // Keyboard shortcut: Ctrl + K
+  useEffect(() => {
+    const handleShortcut = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setActivePanel("search");
+        document.getElementById("analytics-search")?.focus();
+      }
+
+      if (event.key === "Escape") {
+        setActivePanel("");
+        setSearchTerm("");
+      }
+    };
+
+    window.addEventListener("keydown", handleShortcut);
+
+    return () => window.removeEventListener("keydown", handleShortcut);
   }, []);
 
   const metrics = [
@@ -234,6 +264,22 @@ function App() {
   ];
 
   const currentPage = pageInfo[activePage];
+
+  const filteredPages = Object.entries(pageInfo).filter(([id, page]) => {
+    const query = searchTerm.toLowerCase().trim();
+
+    return (
+      page.title.toLowerCase().includes(query) ||
+      page.description.toLowerCase().includes(query) ||
+      id.toLowerCase().includes(query)
+    );
+  });
+
+  const openPage = (id) => {
+    setActivePage(id);
+    setSearchTerm("");
+    setActivePanel("");
+  };
 
   const renderMetric = (metric) => {
     const Icon = metric.icon;
@@ -536,6 +582,148 @@ function App() {
           </>
         );
 
+      case "cognitive": {
+        const developer =
+          cognitiveLoad?.developer_report?.[0] ||
+          cognitiveLoad?.high_load_developers?.[0] ||
+          null;
+
+        const cognitiveMetrics = [
+          {
+            title: "Total Records",
+            value: cognitiveLoad?.total_records ?? "—",
+            description: "Activity records analyzed",
+            color: "blue",
+          },
+          {
+            title: "Valid Records",
+            value: cognitiveLoad?.valid_records ?? "—",
+            description: "Records included in analysis",
+            color: "purple",
+          },
+          {
+            title: "Context Switches",
+            value: cognitiveLoad?.total_context_switches ?? "—",
+            description: "Activity type changes detected",
+            color: "pink",
+          },
+          {
+            title: "Estimated Workload Score",
+            value:
+              developer?.workload_score !== undefined
+                ? `${developer.workload_score}%`
+                : "—",
+            description: "Heuristic workload indicator",
+            color: "orange",
+          },
+        ];
+
+        return (
+          <>
+            {cognitiveLoading ? (
+              <Card className="dashboard-card">
+                <Text>Loading cognitive load analytics...</Text>
+              </Card>
+            ) : cognitiveError ? (
+              <Card className="dashboard-card">
+                <Badge color="red">API Error</Badge>
+                <Text>{cognitiveError}</Text>
+              </Card>
+            ) : (
+              <>
+                <section className="metrics-grid">
+                  {cognitiveMetrics.map((item) => (
+                    <Card className={`metric-card ${item.color}`} key={item.title}>
+                      <div className="metric-top">
+                        <div className={`metric-icon ${item.color}`}>
+                          <RiBrainLine />
+                        </div>
+                        <span className="metric-period">ANALYTICS</span>
+                      </div>
+                      <Text>{item.title}</Text>
+                      <div className="metric-value">
+                        <Metric>{item.value}</Metric>
+                      </div>
+                      <div className="metric-description">
+                        <span>{item.description}</span>
+                      </div>
+                    </Card>
+                  ))}
+                </section>
+
+                <section className="charts-grid">
+                  <Card className="dashboard-card">
+                    <div className="section-heading">
+                      <div>
+                        <div className="section-eyebrow">DEVELOPER ANALYSIS</div>
+                        <Title>Developer Workload</Title>
+                        <Text>Estimated workload based on recorded activity patterns</Text>
+                      </div>
+                      <Badge color={developer?.high_load ? "orange" : "emerald"}>
+                        {developer?.high_load ? "High Load" : "Within Threshold"}
+                      </Badge>
+                    </div>
+
+                    {developer ? (
+                      <div className="team-members-list">
+                        <div className="team-member-row">
+                          <div className="team-member-avatar">
+                            {(developer.developer_id || "D").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="team-member-details">
+                            <strong>{developer.developer_id || "Developer"}</strong>
+                            <span>{developer.activity_count ?? 0} activity records</span>
+                          </div>
+                          <Badge color="blue">
+                            {developer.workload_score ?? 0}% score
+                          </Badge>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="empty-state">No developer workload data available.</div>
+                    )}
+
+                    <div className="score-footer">
+                      <span>
+                        Switching frequency: {developer?.switching_frequency ?? 0}%
+                      </span>
+                      <span>High-load threshold: {cognitiveLoad?.high_load_threshold ?? 70}%</span>
+                    </div>
+                  </Card>
+
+                  <Card className="dashboard-card">
+                    <div className="section-eyebrow">DATA QUALITY</div>
+                    <Title>Analysis Summary</Title>
+                    <Text>Records processed by the cognitive load analytics module</Text>
+                    <div className="activity-legend">
+                      <div className="legend-item">
+                        <span>Valid records</span>
+                        <strong>{cognitiveLoad?.valid_records ?? 0}</strong>
+                      </div>
+                      <div className="legend-item">
+                        <span>Invalid records</span>
+                        <strong>{cognitiveLoad?.invalid_records ?? 0}</strong>
+                      </div>
+                      <div className="legend-item">
+                        <span>Developer context switches</span>
+                        <strong>{developer?.context_switches ?? 0}</strong>
+                      </div>
+                    </div>
+                  </Card>
+                </section>
+
+                <Card className="dashboard-card">
+                  <Title>How to read this score</Title>
+                  <Text>
+                    Workload Score is an estimated indicator calculated from the available activity data and context-switching frequency. It is not a direct measurement of a developer's mental stress or actual cognitive state. The current result is based on the records supplied to the analytics API.
+                  </Text>
+                </Card>
+              </>
+            )}
+          </>
+        );
+      }
+
       case "integrations":
         return (
           <section className="charts-grid">
@@ -656,7 +844,10 @@ function App() {
                     className={`nav-item ${
                       activePage === item.id ? "active" : ""
                     }`}
-                    onClick={() => setActivePage(item.id)}
+                    onClick={() => {
+                      setActivePage(item.id);
+                      setActivePanel("");
+                    }}
                     aria-current={
                       activePage === item.id ? "page" : undefined
                     }
@@ -720,22 +911,100 @@ function App() {
           </div>
 
           <div className="top-actions">
-            <div className="search-box">
-              <RiSearchLine />
-              <span>Search analytics...</span>
-              <kbd>⌘ K</kbd>
+            {/* Search */}
+            <div className="search-container">
+              <div className="search-box">
+                <RiSearchLine />
+                <input
+                  id="analytics-search"
+                  type="text"
+                  placeholder="Search analytics..."
+                  value={searchTerm}
+                  onChange={(event) => {
+                    setSearchTerm(event.target.value);
+                    setActivePanel("search");
+                  }}
+                  onFocus={() => setActivePanel("search")}
+                />
+                <kbd>Ctrl K</kbd>
+              </div>
+
+              {activePanel === "search" && searchTerm.trim() && (
+                <div className="header-dropdown">
+                  {filteredPages.length > 0 ? (
+                    filteredPages.map(([id, page]) => (
+                      <button
+                        type="button"
+                        key={id}
+                        onClick={() => openPage(id)}
+                      >
+                        {page.title}
+                      </button>
+                    ))
+                  ) : (
+                    <p>No pages found.</p>
+                  )}
+                </div>
+              )}
             </div>
 
-            <button
-              className="notification-button"
-              aria-label="Notifications"
-              type="button"
-            >
-              <RiNotification3Line />
-              <span className="notification-dot"></span>
-            </button>
+            {/* Notifications */}
+            <div className="header-menu-wrapper">
+              <button
+                className="notification-button"
+                aria-label="Notifications"
+                type="button"
+                onClick={() =>
+                  setActivePanel(
+                    activePanel === "notifications"
+                      ? ""
+                      : "notifications"
+                  )
+                }
+              >
+                <RiNotification3Line />
+                <span className="notification-dot"></span>
+              </button>
 
-            <div className="header-avatar">L</div>
+              {activePanel === "notifications" && (
+                <div className="header-dropdown notification-dropdown">
+                  <strong>Notifications</strong>
+                  <p>Welcome to CogniStream!</p>
+                  <p>Check your latest developer activities.</p>
+                  <p>Backend status: {apiStatus}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Profile */}
+            <div className="header-menu-wrapper">
+              <button
+                className="header-avatar"
+                type="button"
+                aria-label="Open profile menu"
+                onClick={() =>
+                  setActivePanel(
+                    activePanel === "profile" ? "" : "profile"
+                  )
+                }
+              >
+                L
+              </button>
+
+              {activePanel === "profile" && (
+                <div className="header-dropdown profile-dropdown">
+                  <strong>Lohitha</strong>
+                  <p>Team Lead</p>
+                  <button
+                    type="button"
+                    onClick={() => openPage("settings")}
+                  >
+                    <RiSettings3Line />
+                    Settings
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

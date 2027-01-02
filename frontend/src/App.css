@@ -986,3 +986,69 @@ a {
 .metric-card svg {
   color: inherit;
 }
+
+.search-container,
+.header-menu-wrapper {
+  position: relative;
+}
+
+.search-box input {
+  width: 135px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #f1f5f9;
+  font-size: 11px;
+}
+
+.search-box input::placeholder {
+  color: #8290a8;
+}
+
+.header-avatar {
+  border: none;
+  cursor: pointer;
+}
+
+.header-dropdown {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  width: 220px;
+  padding: 12px;
+  background: #111b2d;
+  border: 1px solid #263247;
+  border-radius: 9px;
+  z-index: 100;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+}
+
+.header-dropdown button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.header-dropdown button:hover {
+  background: #1e293b;
+  border-radius: 6px;
+}
+
+.header-dropdown p {
+  color: #94a3b8;
+  font-size: 11px;
+  padding: 5px;
+}
+
+.header-dropdown strong {
+  color: #f8fafc;
+  font-size: 13px;
+}
