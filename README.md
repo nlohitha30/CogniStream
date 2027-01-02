@@ -32,16 +32,25 @@ CogniStream aims to identify these problems using activity data and meaningful a
 5. Developer Analytics Dashboard
 6. Backend API Integration
 
-## Team Members
+## Backend API Integration
 
-- **Lohitha:** Team Lead, Frontend Development and Integration.
-- **Harini:** Activity Data Collection and Airflow Pipeline.
-- **Sapana:** ClickHouse, Data Processing and Analytics.
+CogniStream uses FastAPI to provide dashboard information to the React frontend.
 
-## Project Duration
+### Available API Endpoints
 
-4 Weeks
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/` | Returns API welcome message |
+| GET | `/health` | Checks backend health status |
+| GET | `/dashboard/summary` | Returns dashboard KPI summary |
 
-## Expected Outcome
+### Dashboard Summary Metrics
 
-An interactive dashboard that helps understand developer focus time, interruptions, context switching, and uninterrupted flow-state periods.
+The summary API currently returns sample values for:
+
+- Total Focus Time: 32.5 hours
+- Deep Work Hours: 18
+- Interruptions: 16
+- Context Switches: 42
+
+The React
